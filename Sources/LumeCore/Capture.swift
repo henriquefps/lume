@@ -175,6 +175,9 @@ final class Capture: ObservableObject {
 
         sessionQueue.async { [self] in
             let result = Result { try apply(device: device, format: choice, audio: audio) }
+            // On this queue, after commitConfiguration: starting from another queue could land inside
+            // the next reconfiguration's begin/commit pair, which AVFoundation answers with an exception.
+            if case .success = result, !session.isRunning { session.startRunning() }
             DispatchQueue.main.async { [self] in
                 switch result {
                 case .success:
@@ -219,9 +222,6 @@ final class Capture: ObservableObject {
             kCVPixelBufferWidthKey as String: option.width,
             kCVPixelBufferHeightKey as String: option.height,
         ]
-        if !session.isRunning {
-            DispatchQueue.global(qos: .userInitiated).async { [session] in session.startRunning() }
-        }
     }
 
     private func applyAudio() {

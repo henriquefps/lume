@@ -25,7 +25,18 @@ can, in a window or in full screen. Its window is what the Openlive helper share
    than is buffered) to `~/Movies/Lume/<yyyy-MM-dd HH.mm.ss>.mp4`, remuxed without re-encoding, with a
    short confirmation. A global shortcut (default Control-Option-Command-S, configurable) saves the
    default length (1 minute); the Clip menu, the control bar and the menu bar item offer every length.
-5. **Settings.** Picture, Sound, Replay buffer and Shortcut screens (hfps settings pattern: a list of
+5. **Clip library.** A Clips button in the control bar, Clip › Clips… (Shift-Command-L) and the menu
+   bar item open a window listing the clips in `~/Movies/Lume`, newest first, with a thumbnail, date and
+   time, duration and size, plus the folder's total. It follows the folder, so files added or removed
+   in Finder show up. A clip plays inside the app (AVKit player, with scrubbing). Show in Finder, Keep
+   (a pin that protects it from the automatic cleanup) and Move to Trash (with a confirmation) work on
+   one clip or several. The "clip saved" confirmation has a Show button that opens the library on that
+   clip.
+6. **Automatic cleanup** (Settings › Automatic cleanup, off by default): delete clips older than N days
+   and/or keep the folder under N GB, oldest first. It deletes permanently (the point is to free disk),
+   runs on launch and after each saved clip, and never touches kept clips or files that are not marked
+   as Lume clips.
+7. **Settings.** Picture, Sound, Replay buffer, Shortcut and Automatic cleanup screens (hfps settings pattern: a list of
    screens, each control saying what it changes). UI in English and pt-BR.
 
 ## The card
@@ -66,6 +77,13 @@ without conversion.
   quit, when the buffer is turned off and when the format changes (segments of different formats cannot
   be joined without re-encoding, so the buffer starts over). The buffer stops itself when less than 2 GB
   is free on the disk.
+- **Which clips are Lume's.** A saved clip gets the extended attribute `dev.hfps.lume.clip`, and a
+  kept clip `dev.hfps.lume.keep`. Attributes stay with the file when it is renamed in Finder. Only
+  marked, unkept clips are ever deleted automatically. Clips saved before the library existed are not
+  marked, so they are never cleaned up. Clips are exported to a temporary file and moved in when they
+  are complete, so the library never lists a half-written clip.
+- **Library player** is AVKit's `AVPlayerView`. AVKit is linked explicitly in `Package.swift`, because
+  autolinking from the static library missed it in the Xcode app.
 - **Shortcut.** A Carbon hot key: global, no Accessibility permission. It needs Control, Option or
   Command (function keys may stand alone).
 - **Confirmation** is a small panel at the top of the screen, outside the viewer window, so the stream
@@ -110,6 +128,9 @@ Glass-to-glass delay was not measured (it needs a camera filming both screens).
 Viewer with the controls showing ([dark](screenshots/viewer-dark.png), [light](screenshots/viewer-light.png)),
 waiting for the card in pt-BR ([waiting-pt-br](screenshots/waiting-pt-br.png)), settings:
 [picture](screenshots/settings-picture.png), [sound](screenshots/settings-sound.png),
-[replay buffer](screenshots/settings-replay.png), [shortcut](screenshots/settings-shortcut.png).
+[replay buffer](screenshots/settings-replay.png), [shortcut](screenshots/settings-shortcut.png),
+[automatic cleanup](screenshots/settings-cleanup.png). Library: [one clip](screenshots/library-clip.png),
+[several clips](screenshots/library-several.png), [Move to Trash](screenshots/library-trash.png),
+[Clips button](screenshots/viewer-clips-button.png).
 Icon: [review sheet](screenshots/icon-sheet.png), [Finder](screenshots/icon-finder.png),
 [as macOS draws it, light and dark](screenshots/icon-light-dark.png), [menu bar](screenshots/icon-menubar.png).

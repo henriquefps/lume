@@ -4,7 +4,7 @@ import SwiftUI
 /// Settings: a short list of screens on the left, one grouped form on the right (hfps settings guide).
 struct SettingsView: View {
     enum Screen: String, CaseIterable, Identifiable {
-        case video, sound, replay, shortcut
+        case video, sound, replay, shortcut, cleanup
         var id: String { rawValue }
 
         var title: String {
@@ -13,6 +13,7 @@ struct SettingsView: View {
             case .sound: return L("Sound")
             case .replay: return L("Replay buffer")
             case .shortcut: return L("Shortcut")
+            case .cleanup: return L("Automatic cleanup")
             }
         }
 
@@ -22,6 +23,7 @@ struct SettingsView: View {
             case .sound: return .speakerHigh
             case .replay: return .clockCounterClockwise
             case .shortcut: return .keyboard
+            case .cleanup: return .broom
             }
         }
     }
@@ -35,7 +37,7 @@ struct SettingsView: View {
         NavigationSplitView {
             List(selection: $screen) {
                 Section { row(.video); row(.sound) } header: { Eyebrow(L("Capture")) }
-                Section { row(.replay); row(.shortcut) } header: { Eyebrow(L("Clips")) }
+                Section { row(.replay); row(.shortcut); row(.cleanup) } header: { Eyebrow(L("Clips")) }
             }
             .navigationSplitViewColumnWidth(220)
         } detail: {
@@ -44,6 +46,7 @@ struct SettingsView: View {
             case .sound: SoundSettings()
             case .replay: ReplaySettings()
             case .shortcut: ShortcutSettings()
+            case .cleanup: CleanupSettings()
             }
         }
         .frame(minWidth: 720, minHeight: 460)
@@ -256,5 +259,50 @@ private struct ShortcutSettings: View {
         monitor = nil
         if recording { hotkey.register() }
         recording = false
+    }
+}
+
+private struct CleanupSettings: View {
+    @EnvironmentObject private var library: ClipLibrary
+
+    var body: some View {
+        SettingsScreen(title: L("Automatic cleanup"), summary: L("Frees disk by deleting old clips from Movies, Lume. Off by default.")) {
+            Section {
+                Explained(text: L("Deletes clips Lume saved that are older than this.")) {
+                    Toggle(L("Delete old clips"), isOn: $library.cleanupAgeOn)
+                    Stepper(String(format: L("Older than %d days"), library.cleanupDays), value: $library.cleanupDays, in: 1 ... 365)
+                        .disabled(!library.cleanupAgeOn)
+                }
+                Explained(text: L("When the folder is bigger, deletes the oldest clips Lume saved until it fits.")) {
+                    Toggle(L("Limit the folder size"), isOn: $library.cleanupSizeOn)
+                    Stepper(String(format: L("Keep under %d GB"), library.cleanupGB), value: $library.cleanupGB, in: 1 ... 2000)
+                        .disabled(!library.cleanupSizeOn)
+                }
+            } footer: {
+                Text(L("Runs when Lume starts and after each saved clip. Deleted clips do not go to the Trash: they are gone. Clips with Keep on and files not marked as Lume clips are never touched."))
+                    .font(Theme.Fonts.caption).foregroundStyle(Theme.mutedForeground)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Section {
+                LabeledContent(L("Clips folder")) {
+                    Button { LibraryWindow.shared.show() } label: {
+                        Label { Text(L("Open the library")) } icon: { PhosphorIcon.filmStrip.image(16) }
+                    }
+                    .buttonStyle(SecondaryButtonStyle(compact: true))
+                }
+            } footer: {
+                Text(status).font(Theme.Fonts.caption.monospacedDigit()).foregroundStyle(Theme.mutedForeground)
+            }
+        }
+        .onAppear { library.watch() }
+    }
+
+    private var status: String {
+        let now = String(format: L("Now: %d clips, %@."), library.clips.count,
+                         ByteCountFormatter.string(fromByteCount: library.totalBytes, countStyle: .file))
+        guard let last = library.lastCleanup else { return now }
+        return now + " " + String(format: L("Last cleanup at %@ deleted %d clips (%@)."),
+                                  last.date.formatted(date: .omitted, time: .shortened), last.removed,
+                                  ByteCountFormatter.string(fromByteCount: last.bytes, countStyle: .file))
     }
 }

@@ -8,10 +8,15 @@ enum Toast {
     private static var panel: NSPanel?
     private static var hide: DispatchWorkItem?
 
-    static func show(_ text: String) {
+    /// `action`: an optional button (e.g. "Show"); the panel then takes clicks and stays longer.
+    static func show(_ text: String, action: String? = nil, perform: @escaping () -> Void = {}) {
         let panel = panel ?? makePanel()
         Self.panel = panel
-        let host = NSHostingView(rootView: ToastView(text: text).hfpsTheme())
+        panel.ignoresMouseEvents = action == nil
+        let host = NSHostingView(rootView: ToastView(text: text, action: action) {
+            panel.orderOut(nil)
+            perform()
+        }.hfpsTheme())
         panel.contentView = host
         let size = host.fittingSize
         let screen = (NSApp.mainWindow ?? NSApp.windows.first { $0.isVisible })?.screen ?? NSScreen.main
@@ -27,7 +32,7 @@ enum Toast {
         hide?.cancel()
         let work = DispatchWorkItem { panel.orderOut(nil) }
         hide = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + (action == nil ? 3 : 6), execute: work)
     }
 
     private static func makePanel() -> NSPanel {
@@ -45,16 +50,22 @@ enum Toast {
 
 private struct ToastView: View {
     let text: String
+    let action: String?
+    let perform: () -> Void
 
     var body: some View {
-        Text(text)
-            .font(Theme.Fonts.bodyMedium)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(Theme.card))
-            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .strokeBorder(Theme.border, lineWidth: Theme.hairline))
-            .fixedSize()
-            .padding(1)
+        HStack(spacing: 12) {
+            Text(text).font(Theme.Fonts.bodyMedium)
+            if let action {
+                Button(action, action: perform).buttonStyle(SecondaryButtonStyle(compact: true))
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(Theme.card))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+            .strokeBorder(Theme.border, lineWidth: Theme.hairline))
+        .fixedSize()
+        .padding(1)
     }
 }

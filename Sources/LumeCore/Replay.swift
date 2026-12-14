@@ -104,7 +104,9 @@ final class Replay: ObservableObject {
                 self.saving = false
                 switch result {
                 case .success(let (url, duration)):
-                    Toast.show(String(format: L("Clip saved: %@ (%@)"), url.lastPathComponent, Self.duration(duration)))
+                    Toast.show(String(format: L("Clip saved: %@ (%@)"), url.lastPathComponent, Self.duration(duration)),
+                               action: L("Show")) { LibraryWindow.shared.show(select: url) }
+                    ClipLibrary.shared.clipSaved()
                 case .failure(let error):
                     Toast.show(String(format: L("Could not save the clip: %@"), error.localizedDescription))
                 }
@@ -127,11 +129,16 @@ final class Replay: ObservableObject {
         guard let export = AVAssetExportSession(asset: AVURLAsset(url: joined), presetName: AVAssetExportPresetPassthrough) else {
             throw CaptureError(L("The clip could not be prepared."))
         }
-        export.outputURL = out
+        // Written elsewhere and moved in when complete: the library never lists a half-written clip.
+        let partial = FileManager.default.temporaryDirectory.appendingPathComponent("lume-export-\(UUID().uuidString).mp4")
+        defer { try? FileManager.default.removeItem(at: partial) }
+        export.outputURL = partial
         export.outputFileType = .mp4
         await export.export()
         if let error = export.error { throw error }
         guard export.status == .completed else { throw CaptureError(L("The clip could not be prepared.")) }
+        try FileManager.default.moveItem(at: partial, to: out)
+        out.setTag(ClipLibrary.savedByLume, true)
         return (out, duration)
     }
 

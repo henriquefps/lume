@@ -228,6 +228,12 @@ private struct ControlBar: View {
             .disabled(!replay.on || replay.saving)
             .help(L("Saves the last minutes to Movies, Lume"))
 
+            Button { LibraryWindow.shared.show() } label: {
+                Label { Text(L("Clips")) } icon: { PhosphorIcon.filmStrip.image(16) }
+            }
+            .buttonStyle(SecondaryButtonStyle(compact: true))
+            .help(L("Opens the clips library"))
+
             Hairline(axis: .vertical).frame(height: 20)
 
             Button { capture.muted.toggle() } label: {

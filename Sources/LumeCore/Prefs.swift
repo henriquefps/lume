@@ -13,6 +13,8 @@ enum Prefs {
             "hotkeyCode": kVK_ANSI_S,
             "hotkeyModifiers": controlKey | optionKey | cmdKey,
             "hotkeyLabel": "⌃⌥⌘S",
+            "cleanupDays": 30,
+            "cleanupGB": 50,
         ])
     }
 
@@ -32,6 +34,11 @@ enum Prefs {
     static var clipSeconds: Int { get { d.integer(forKey: "clipSeconds") } set { d.set(newValue, forKey: "clipSeconds") } }
     static var hotkeyCode: Int { get { d.integer(forKey: "hotkeyCode") } set { d.set(newValue, forKey: "hotkeyCode") } }
     static var hotkeyModifiers: Int { get { d.integer(forKey: "hotkeyModifiers") } set { d.set(newValue, forKey: "hotkeyModifiers") } }
+    /// Automatic cleanup of the clips folder, off by default.
+    static var cleanupAgeOn: Bool { get { d.bool(forKey: "cleanupAgeOn") } set { d.set(newValue, forKey: "cleanupAgeOn") } }
+    static var cleanupDays: Int { get { d.integer(forKey: "cleanupDays") } set { d.set(newValue, forKey: "cleanupDays") } }
+    static var cleanupSizeOn: Bool { get { d.bool(forKey: "cleanupSizeOn") } set { d.set(newValue, forKey: "cleanupSizeOn") } }
+    static var cleanupGB: Int { get { d.integer(forKey: "cleanupGB") } set { d.set(newValue, forKey: "cleanupGB") } }
     static var hotkeyLabel: String { get { d.string(forKey: "hotkeyLabel") ?? "" } set { d.set(newValue, forKey: "hotkeyLabel") } }
 }
 
