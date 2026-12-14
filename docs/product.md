@@ -73,7 +73,13 @@ without conversion.
 - **Window.** Closing the viewer quits Lume (the buffer and the sound stop with it). Not sandboxed (clips
   go to `~/Movies/Lume`); hardened runtime with the camera and audio-input entitlements. Signed with the
   owner's Developer ID so the camera and microphone permission survives rebuilds.
-- **App icon:** the default placeholder until the owner confirms an icon.
+- **App icon:** concept A, viewfinder corners around a gamepad, a white glyph on the hfps blue tile
+  `#2063b0`. Sources in `scripts/`: `glyph.designer.json` (the Designer project) and `glyph.svg`
+  exported from it, `glyph-small.svg` (thicker corners, a pad with only the cross and one button, for
+  16-48 px) and `glyph-menubar.svg` (the small glyph in an 18 pt box). `scripts/build-icons.sh` rebuilds
+  `Packaging/AppIcon.icon` (Icon Composer, macOS 26), `Packaging/Assets.xcassets/AppIcon.appiconset`
+  (macOS 14/15), the menu bar template in `Sources/LumeCore/Resources/MenuBar` and `docs/img`. Keylines:
+  glyph 0.60 T, ink 11.6 %, corner strokes 0.055 T.
 
 ## Measured (Mac mini, 3440 x 1440 at 175 Hz, macOS 26, Xbox in a game, 2026-12-14)
 
@@ -105,3 +111,5 @@ Viewer with the controls showing ([dark](screenshots/viewer-dark.png), [light](s
 waiting for the card in pt-BR ([waiting-pt-br](screenshots/waiting-pt-br.png)), settings:
 [picture](screenshots/settings-picture.png), [sound](screenshots/settings-sound.png),
 [replay buffer](screenshots/settings-replay.png), [shortcut](screenshots/settings-shortcut.png).
+Icon: [review sheet](screenshots/icon-sheet.png), [Finder](screenshots/icon-finder.png),
+[as macOS draws it, light and dark](screenshots/icon-light-dark.png), [menu bar](screenshots/icon-menubar.png).

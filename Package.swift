@@ -11,7 +11,7 @@ let package = Package(
         .target(
             name: "LumeCore",
             path: "Sources/LumeCore",
-            resources: [.copy("Resources/Fonts"), .process("Resources/Localization")]
+            resources: [.copy("Resources/Fonts"), .copy("Resources/MenuBar"), .process("Resources/Localization")]
         ),
         .executableTarget(name: "Lume", dependencies: ["LumeCore"], path: "Sources/Lume"),
         .testTarget(name: "LumeCoreTests", dependencies: ["LumeCore"], path: "Tests/LumeCoreTests"),

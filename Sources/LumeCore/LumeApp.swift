@@ -19,7 +19,7 @@ public struct LumeApp: App {
             SettingsLink { Text(L("Settings…")) }
             Button(L("Quit Lume")) { NSApp.terminate(nil) }
         } label: {
-            Image(nsImage: PhosphorIcon.record.nsImage(16))
+            Image(nsImage: menuBarIcon)
         }
 
         Settings {
@@ -40,6 +40,24 @@ public struct LumeApp: App {
         }
     }
 }
+
+/// The app's glyph as a menu bar template image, with the 1x and @2x bitmaps as representations of
+/// one 18 pt image so AppKit picks the sharp one (scripts/glyph-menubar.svg, scripts/build-icons.sh).
+private let menuBarIcon: NSImage = {
+    let reps = ["LumeMenuBar", "LumeMenuBar@2x"].compactMap { name -> NSBitmapImageRep? in
+        guard let url = Bundle.module.url(forResource: name, withExtension: "png", subdirectory: "MenuBar"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return NSBitmapImageRep(data: data)
+    }
+    let image = NSImage(size: NSSize(width: 18, height: 18))
+    for rep in reps {
+        rep.size = image.size
+        image.addRepresentation(rep)
+    }
+    image.isTemplate = true
+    image.accessibilityDescription = "Lume"
+    return reps.isEmpty ? PhosphorIcon.record.nsImage(16) : image
+}()
 
 /// Replay toggle and save entries: the Clip menu and the menu bar menu.
 private struct ClipMenu: View {
