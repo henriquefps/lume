@@ -32,3 +32,29 @@ final class FormatTests: XCTestCase {
         XCTAssertEqual(ReplayRecorder.bitrate(for: .init(width: 1920, height: 1080, fps: 120)), 19_906_560)
     }
 }
+
+final class CleanupTests: XCTestCase {
+    let now = Date(timeIntervalSince1970: 1_000_000_000)
+    func clip(_ name: String, daysAgo: Double, gb: Int64, lume: Bool = true, keep: Bool = false) -> Clip {
+        Clip(url: URL(fileURLWithPath: "/clips/\(name).mp4"), date: now.addingTimeInterval(-daysAgo * 86400),
+             bytes: gb * 1_000_000_000, savedByLume: lume, keep: keep)
+    }
+
+    func testOffDeletesNothing() {
+        XCTAssertEqual(ClipLibrary.toDelete([clip("a", daysAgo: 400, gb: 9)], now: now, maxAgeDays: nil, maxBytes: nil), [])
+    }
+
+    func testAgeDeletesOnlyOldUnpinnedLumeClips() {
+        let clips = [clip("old", daysAgo: 40, gb: 1), clip("kept", daysAgo: 50, gb: 1, keep: true),
+                     clip("mine", daysAgo: 60, gb: 1, lume: false), clip("new", daysAgo: 2, gb: 1)]
+        XCTAssertEqual(ClipLibrary.toDelete(clips, now: now, maxAgeDays: 30, maxBytes: nil).map(\.url.lastPathComponent), ["old.mp4"])
+    }
+
+    func testSizeDeletesOldestUntilUnder() {
+        // 10 GB folder, limit 6: the oldest Lume clips a (1 GB) and b (3 GB) go; the pinned and foreign files stay.
+        let clips = [clip("d", daysAgo: 1, gb: 1), clip("c", daysAgo: 2, gb: 2), clip("b", daysAgo: 3, gb: 3),
+                     clip("pin", daysAgo: 9, gb: 2, keep: true), clip("x", daysAgo: 8, gb: 1, lume: false), clip("a", daysAgo: 4, gb: 1)]
+        XCTAssertEqual(ClipLibrary.toDelete(clips, now: now, maxAgeDays: nil, maxBytes: 6_000_000_000).map(\.url.lastPathComponent),
+                       ["a.mp4", "b.mp4"])
+    }
+}

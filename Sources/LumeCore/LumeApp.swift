@@ -27,6 +27,7 @@ public struct LumeApp: App {
                 .environmentObject(Capture.shared)
                 .environmentObject(Replay.shared)
                 .environmentObject(Hotkey.shared)
+                .environmentObject(ClipLibrary.shared)
                 .hfpsTheme()
         }
         .commands {
@@ -76,10 +77,8 @@ private struct ClipMenu: View {
         .environmentObject(replay)
         .disabled(!replay.on || replay.saving)
         Divider()
-        Button(L("Show clips folder")) {
-            try? FileManager.default.createDirectory(at: Replay.clipsFolder, withIntermediateDirectories: true)
-            NSWorkspace.shared.open(Replay.clipsFolder)
-        }
+        Button(L("Clips…")) { LibraryWindow.shared.show() }
+            .keyboardShortcut("l", modifiers: [.command, .shift])
     }
 }
 
@@ -105,6 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             capture.start()
             Hotkey.shared.action = { Replay.shared.save(seconds: Replay.shared.clipSeconds) }
             Hotkey.shared.register()
+            ClipLibrary.shared.cleanup()
         }
     }
 

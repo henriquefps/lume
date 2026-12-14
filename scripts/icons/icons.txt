@@ -16,3 +16,8 @@ plug
 warning
 folder-open
 record
+film-strip
+trash
+push-pin
+push-pin-slash
+broom
