@@ -1,0 +1,82 @@
+import Carbon.HIToolbox
+import Foundation
+
+/// Everything Lume remembers, in UserDefaults. Read and written on the main thread.
+enum Prefs {
+    private static let d = UserDefaults.standard
+
+    static func register() {
+        d.register(defaults: [
+            "volume": 1.0,
+            "replayMinutes": 5,
+            "clipSeconds": 60,
+            "hotkeyCode": kVK_ANSI_S,
+            "hotkeyModifiers": controlKey | optionKey | cmdKey,
+            "hotkeyLabel": "⌃⌥⌘S",
+        ])
+    }
+
+    /// AVCaptureDevice.uniqueID of the video source.
+    static var videoDevice: String? { get { d.string(forKey: "videoDevice") } set { d.set(newValue, forKey: "videoDevice") } }
+    /// FormatOption.key, e.g. "1920x1080@120".
+    static var format: String? { get { d.string(forKey: "format") } set { d.set(newValue, forKey: "format") } }
+    /// AVCaptureDevice.uniqueID of the audio source. nil = the input named like the video device.
+    static var audioDevice: String? { get { d.string(forKey: "audioDevice") } set { d.set(newValue, forKey: "audioDevice") } }
+    /// Core Audio device UID of the output. nil = system output.
+    static var outputDevice: String? { get { d.string(forKey: "outputDevice") } set { d.set(newValue, forKey: "outputDevice") } }
+    static var volume: Double { get { d.double(forKey: "volume") } set { d.set(newValue, forKey: "volume") } }
+    static var muted: Bool { get { d.bool(forKey: "muted") } set { d.set(newValue, forKey: "muted") } }
+    static var replayOn: Bool { get { d.bool(forKey: "replayOn") } set { d.set(newValue, forKey: "replayOn") } }
+    static var replayMinutes: Int { get { d.integer(forKey: "replayMinutes") } set { d.set(newValue, forKey: "replayMinutes") } }
+    /// Length the shortcut saves. 0 = the whole buffer.
+    static var clipSeconds: Int { get { d.integer(forKey: "clipSeconds") } set { d.set(newValue, forKey: "clipSeconds") } }
+    static var hotkeyCode: Int { get { d.integer(forKey: "hotkeyCode") } set { d.set(newValue, forKey: "hotkeyCode") } }
+    static var hotkeyModifiers: Int { get { d.integer(forKey: "hotkeyModifiers") } set { d.set(newValue, forKey: "hotkeyModifiers") } }
+    static var hotkeyLabel: String { get { d.string(forKey: "hotkeyLabel") ?? "" } set { d.set(newValue, forKey: "hotkeyLabel") } }
+}
+
+/// One resolution and frame rate a device offers, e.g. 1920x1080 at 120 fps.
+public struct FormatOption: Hashable, Identifiable, Sendable {
+    public let width: Int
+    public let height: Int
+    public let fps: Int
+
+    public var id: String { key }
+    public var key: String { "\(width)x\(height)@\(fps)" }
+    public var label: String { "\(width) x \(height), \(fps) fps" }
+
+    public init(width: Int, height: Int, fps: Int) {
+        self.width = width
+        self.height = height
+        self.fps = fps
+    }
+
+    /// Unique options, biggest picture first, then highest frame rate.
+    public static func sorted(_ all: [FormatOption]) -> [FormatOption] {
+        Array(Set(all)).sorted {
+            ($0.width * $0.height, $0.fps) > ($1.width * $1.height, $1.fps)
+        }
+    }
+
+    /// The saved option if the device still offers it, else 1080p at its highest rate,
+    /// else the option with the most pixels per second.
+    public static func pick(_ options: [FormatOption], saved: String?) -> FormatOption? {
+        if let saved, let match = options.first(where: { $0.key == saved }) { return match }
+        let hd = options.filter { $0.width == 1920 && $0.height == 1080 }.max { $0.fps < $1.fps }
+        return hd ?? options.max { $0.width * $0.height * $0.fps < $1.width * $1.height * $1.fps }
+    }
+}
+
+/// Clip lengths offered in menus. 0 = the whole buffer.
+let clipLengths = [30, 60, 120, 300, 0]
+
+func clipLabel(_ seconds: Int) -> String {
+    switch seconds {
+    case 0: return L("Whole buffer")
+    case ..<60: return String(format: L("Last %d s"), seconds)
+    default: return String(format: L("Last %d min"), seconds / 60)
+    }
+}
+
+/// Localized UI string (English is the key; pt-BR in Resources/Localization).
+func L(_ key: String) -> String { NSLocalizedString(key, bundle: .module, comment: "") }
