@@ -264,6 +264,8 @@ final class MediaPipe: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, A
     private let report: (Capture.Stats) -> Void
     /// Set and read on the media queue only.
     var recorder: ReplayRecorder?
+    /// One-shot: gets the next frame's pixel buffer (full source resolution). Media queue only.
+    var shot: ((CVPixelBuffer) -> Void)?
 
     private var frames = 0
     private var drops = 0
@@ -284,6 +286,10 @@ final class MediaPipe: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, A
         }
         if renderer.status == .failed || renderer.requiresFlushToResumeDecoding { renderer.flush() }
         renderer.enqueue(sample)
+        if let shot, let buffer = sample.imageBuffer {
+            self.shot = nil
+            shot(buffer)
+        }
 
         // Capture timestamps are on the host clock: now minus PTS = capture to screen hand-off.
         let latency = CMClockGetTime(CMClockGetHostTimeClock()).seconds - sample.presentationTimeStamp.seconds

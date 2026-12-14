@@ -1,7 +1,7 @@
 import AppKit
 @preconcurrency import AVFoundation
 
-/// A video file in ~/Movies/Lume.
+/// A video in ~/Movies/Lume or a screenshot (PNG) in ~/Pictures/Lume.
 struct Clip: Identifiable, Hashable {
     let url: URL
     let date: Date
@@ -11,6 +11,19 @@ struct Clip: Identifiable, Hashable {
     /// The owner's "keep" pin: protects a clip from automatic cleanup.
     let keep: Bool
     var id: URL { url }
+    var isImage: Bool { url.pathExtension.lowercased() == "png" }
+}
+
+enum LibraryFilter: CaseIterable {
+    case all, clips, screenshots
+
+    var label: String {
+        switch self {
+        case .all: return L("All")
+        case .clips: return L("Clips")
+        case .screenshots: return L("Screenshots")
+        }
+    }
 }
 
 /// The clips folder as the library and the cleanup see it. Watches the folder, so files added or
@@ -25,6 +38,7 @@ final class ClipLibrary: ObservableObject {
     @Published private(set) var clips: [Clip] = []
     @Published private(set) var durations: [URL: Double] = [:]
     @Published var selection: Set<URL> = []
+    @Published var filter = LibraryFilter.all
     @Published private(set) var lastCleanup: (date: Date, removed: Int, bytes: Int64)?
 
     @Published var cleanupAgeOn = Prefs.cleanupAgeOn { didSet { Prefs.cleanupAgeOn = cleanupAgeOn } }
@@ -32,20 +46,28 @@ final class ClipLibrary: ObservableObject {
     @Published var cleanupSizeOn = Prefs.cleanupSizeOn { didSet { Prefs.cleanupSizeOn = cleanupSizeOn } }
     @Published var cleanupGB = Prefs.cleanupGB { didSet { Prefs.cleanupGB = cleanupGB } }
 
-    var totalBytes: Int64 { clips.reduce(0) { $0 + $1.bytes } }
+    /// What the filter shows.
+    var visible: [Clip] {
+        switch filter {
+        case .all: return clips
+        case .clips: return clips.filter { !$0.isImage }
+        case .screenshots: return clips.filter(\.isImage)
+        }
+    }
 
-    private var watcher: DispatchSourceFileSystemObject?
+    private static let folders = [Replay.clipsFolder, Screenshot.folder]
+    private var watchers: [URL: DispatchSourceFileSystemObject] = [:]
     private let thumbnails = NSCache<NSURL, NSImage>()
 
     // MARK: Folder
 
     func reload() {
-        let folder = Replay.clipsFolder
         let keys: [URLResourceKey] = [.creationDateKey, .fileSizeKey, .isRegularFileKey]
-        let urls = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys,
-                                                                 options: [.skipsHiddenFiles])) ?? []
+        let urls = Self.folders.flatMap {
+            (try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])) ?? []
+        }
         clips = urls.compactMap { url -> Clip? in
-            guard ["mp4", "mov", "m4v"].contains(url.pathExtension.lowercased()),
+            guard ["mp4", "mov", "m4v", "png"].contains(url.pathExtension.lowercased()),
                   let values = try? url.resourceValues(forKeys: Set(keys)), values.isRegularFile == true
             else { return nil }
             return Clip(url: url, date: values.creationDate ?? .distantPast, bytes: Int64(values.fileSize ?? 0),
@@ -53,41 +75,50 @@ final class ClipLibrary: ObservableObject {
         }
         .sorted { $0.date > $1.date }
         selection = selection.filter { url in clips.contains { $0.url == url } }
-        for clip in clips where durations[clip.url] == nil {
+        for clip in clips where !clip.isImage && durations[clip.url] == nil {
             Task {
                 if let time = try? await AVURLAsset(url: clip.url).load(.duration) { durations[clip.url] = time.seconds }
             }
         }
     }
 
-    /// Starts watching the folder (once) and loads it.
+    /// Starts watching the folders (once each) and loads them.
     func watch() {
-        guard watcher == nil else { return reload() }
-        try? FileManager.default.createDirectory(at: Replay.clipsFolder, withIntermediateDirectories: true)
-        let fd = open(Replay.clipsFolder.path, O_EVTONLY)
-        guard fd >= 0 else { return reload() }
-        let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .delete, .rename], queue: .main)
-        source.setEventHandler { [weak self] in
-            guard let self else { return }
-            MainActor.assumeIsolated {
-                // The folder itself was moved or deleted: watch the new one.
-                if source.data.contains(.delete) || source.data.contains(.rename) {
-                    source.cancel()
-                    self.watcher = nil
-                    self.watch()
-                } else {
-                    self.reload()
+        for folder in Self.folders where watchers[folder] == nil {
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let fd = open(folder.path, O_EVTONLY)
+            guard fd >= 0 else { continue }
+            let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .delete, .rename], queue: .main)
+            source.setEventHandler { [weak self] in
+                guard let self else { return }
+                MainActor.assumeIsolated {
+                    // The folder itself was moved or deleted: watch the new one.
+                    if source.data.contains(.delete) || source.data.contains(.rename) {
+                        source.cancel()
+                        self.watchers[folder] = nil
+                        self.watch()
+                    } else {
+                        self.reload()
+                    }
                 }
             }
+            source.setCancelHandler { close(fd) }
+            source.resume()
+            watchers[folder] = source
         }
-        source.setCancelHandler { close(fd) }
-        source.resume()
-        watcher = source
         reload()
     }
 
     func thumbnail(for url: URL) async -> NSImage? {
         if let cached = thumbnails.object(forKey: url as NSURL) { return cached }
+        if url.pathExtension.lowercased() == "png" {
+            let options = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 640] as CFDictionary
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+                  let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return nil }
+            let thumb = NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
+            thumbnails.setObject(thumb, forKey: url as NSURL)
+            return thumb
+        }
         let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: 320, height: 180)
@@ -148,6 +179,8 @@ final class ClipLibrary: ObservableObject {
     /// Oldest first, only clips Lume saved and the owner did not pin: older than `maxAgeDays`, then
     /// as many more as it takes to bring the whole folder under `maxBytes`.
     nonisolated static func toDelete(_ clips: [Clip], now: Date, maxAgeDays: Int?, maxBytes: Int64?) -> [Clip] {
+        // Screenshots are never cleaned up and do not count toward the size limit.
+        let clips = clips.filter { !$0.isImage }
         var total = clips.reduce(0) { $0 + $1.bytes }
         var doomed: [Clip] = []
         for clip in clips.filter({ $0.savedByLume && !$0.keep }).sorted(by: { $0.date < $1.date }) {

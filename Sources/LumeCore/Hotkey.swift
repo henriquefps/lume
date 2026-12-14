@@ -1,31 +1,46 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// The global "save clip" shortcut. Carbon hot keys work in every app without the
+/// A global shortcut ("save clip", "screenshot"). Carbon hot keys work in every app without the
 /// Accessibility permission an event tap would need.
 @MainActor
 final class Hotkey: ObservableObject {
-    static let shared = Hotkey()
+    static let shared = Hotkey(prefix: "hotkey", id: 1)
+    static let screenshot = Hotkey(prefix: "screenshotKey", id: 2)
+    private static var all: [UInt32: Hotkey] = [:]
+    private static var handler: EventHandlerRef?
 
-    @Published private(set) var label = Prefs.hotkeyLabel
+    @Published private(set) var label: String
     @Published private(set) var failed = false
     var action: () -> Void = {}
 
+    private let prefix: String
+    private let id: UInt32
     private var ref: EventHotKeyRef?
-    private var handler: EventHandlerRef?
+
+    private init(prefix: String, id: UInt32) {
+        self.prefix = prefix
+        self.id = id
+        label = Prefs.shortcut(prefix).label
+        Self.all[id] = self
+    }
 
     func register() {
         unregister()
-        if handler == nil {
+        if Self.handler == nil {
             var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-            InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
-                DispatchQueue.main.async { Hotkey.shared.action() }
+            InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
+                var hotKeyID = EventHotKeyID()
+                GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
+                                  MemoryLayout<EventHotKeyID>.size, nil, &hotKeyID)
+                DispatchQueue.main.async { MainActor.assumeIsolated { Hotkey.all[hotKeyID.id]?.action() } }
                 return noErr
-            }, 1, &spec, nil, &handler)
+            }, 1, &spec, nil, &Self.handler)
         }
-        let id = EventHotKeyID(signature: OSType(0x4C55_4D45), id: 1) // "LUME"
+        let saved = Prefs.shortcut(prefix)
         let status = RegisterEventHotKey(
-            UInt32(Prefs.hotkeyCode), UInt32(Prefs.hotkeyModifiers), id, GetApplicationEventTarget(), 0, &ref
+            UInt32(saved.code), UInt32(saved.modifiers), EventHotKeyID(signature: OSType(0x4C55_4D45), id: id), // "LUME"
+            GetApplicationEventTarget(), 0, &ref
         )
         failed = status != noErr
     }
@@ -53,10 +68,8 @@ final class Hotkey: ObservableObject {
         let symbols = (flags.contains(.control) ? "⌃" : "") + (flags.contains(.option) ? "⌥" : "")
             + (flags.contains(.shift) ? "⇧" : "") + (flags.contains(.command) ? "⌘" : "")
 
-        Prefs.hotkeyCode = Int(event.keyCode)
-        Prefs.hotkeyModifiers = carbon
-        Prefs.hotkeyLabel = symbols + (key.isEmpty ? "#\(event.keyCode)" : key)
-        label = Prefs.hotkeyLabel
+        label = symbols + (key.isEmpty ? "#\(event.keyCode)" : key)
+        Prefs.setShortcut(prefix, code: Int(event.keyCode), modifiers: carbon, label: label)
         register()
         return true
     }

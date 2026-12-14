@@ -57,4 +57,10 @@ final class CleanupTests: XCTestCase {
         XCTAssertEqual(ClipLibrary.toDelete(clips, now: now, maxAgeDays: nil, maxBytes: 6_000_000_000).map(\.url.lastPathComponent),
                        ["a.mp4", "b.mp4"])
     }
+
+    func testScreenshotsAreNeverDeleted() {
+        let shot = Clip(url: URL(fileURLWithPath: "/pics/old.png"), date: now.addingTimeInterval(-400 * 86400),
+                        bytes: 9_000_000_000, savedByLume: true, keep: false)
+        XCTAssertEqual(ClipLibrary.toDelete([shot], now: now, maxAgeDays: 30, maxBytes: 1), [])
+    }
 }

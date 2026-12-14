@@ -25,18 +25,24 @@ can, in a window or in full screen. Its window is what the Openlive helper share
    than is buffered) to `~/Movies/Lume/<yyyy-MM-dd HH.mm.ss>.mp4`, remuxed without re-encoding, with a
    short confirmation. A global shortcut (default Control-Option-Command-S, configurable) saves the
    default length (1 minute); the Clip menu, the control bar and the menu bar item offer every length.
-5. **Clip library.** A Clips button in the control bar, Clip › Clips… (Shift-Command-L) and the menu
-   bar item open a window listing the clips in `~/Movies/Lume`, newest first, with a thumbnail, date and
-   time, duration and size, plus the folder's total. It follows the folder, so files added or removed
-   in Finder show up. A clip plays inside the app (AVKit player, with scrubbing). Show in Finder, Keep
-   (a pin that protects it from the automatic cleanup) and Move to Trash (with a confirmation) work on
-   one clip or several. The "clip saved" confirmation has a Show button that opens the library on that
-   clip.
-6. **Automatic cleanup** (Settings › Automatic cleanup, off by default): delete clips older than N days
+5. **Library.** A Library button in the control bar, Clip › Library… (Shift-Command-L) and the menu
+   bar item open a window listing the clips in `~/Movies/Lume` and the screenshots in
+   `~/Pictures/Lume`, newest first, with a thumbnail, date and time, duration (clips) and size, plus
+   the total of what is listed. A filter (All, Clips, Screenshots) narrows the list. It follows the folder, so files added or removed
+   in Finder show up. A clip plays inside the app (AVKit player, with scrubbing); a screenshot shows as a picture.
+   Show in Finder, Keep (a pin that protects a clip from the automatic cleanup) and Move to Trash (with
+   a confirmation) work on one item or several. The "saved" confirmation of a clip or a screenshot has
+   a Show button that opens the library on it.
+6. **Screenshot.** A Screenshot button in the control bar, Clip › Take screenshot and the menu bar item
+   (global shortcut default Control-Option-Command-P, configurable in Settings › Shortcuts) save the
+   current frame at the source's full resolution (1920 x 1080 for a 1080p format) as
+   `~/Pictures/Lume/<yyyy-MM-dd HH.mm.ss>.png` and copy the image to the clipboard. It is the capture
+   card's frame, so it has no controls and no black bars. Two in the same second get a " 2", " 3" suffix.
+7. **Automatic cleanup** (Settings › Automatic cleanup, off by default): delete clips older than N days
    and/or keep the folder under N GB, oldest first. It deletes permanently (the point is to free disk),
-   runs on launch and after each saved clip, and never touches kept clips or files that are not marked
-   as Lume clips.
-7. **Settings.** Picture, Sound, Replay buffer, Shortcut and Automatic cleanup screens (hfps settings pattern: a list of
+   runs on launch and after each saved clip, and never touches kept clips, screenshots or files that are
+   not marked as Lume clips.
+8. **Settings.** Picture, Sound, Replay buffer, Shortcuts and Automatic cleanup screens (hfps settings pattern: a list of
    screens, each control saying what it changes). UI in English and pt-BR.
 
 ## The card
@@ -77,6 +83,10 @@ without conversion.
   quit, when the buffer is turned off and when the format changes (segments of different formats cannot
   be joined without re-encoding, so the buffer starts over). The buffer stops itself when less than 2 GB
   is free on the disk.
+- **Screenshot.** The next frame the capture delivers after the request (one-shot hook in `MediaPipe`,
+  no buffer is held between frames) is rendered by Core Image to sRGB PNG off the media queue, written
+  atomically, tagged `dev.hfps.lume.clip` like clips, and put on the pasteboard as PNG. The cleanup
+  skips every `.png`, and a screenshot's size does not count toward its size limit.
 - **Which clips are Lume's.** A saved clip gets the extended attribute `dev.hfps.lume.clip`, and a
   kept clip `dev.hfps.lume.keep`. Attributes stay with the file when it is renamed in Finder. Only
   marked, unkept clips are ever deleted automatically. Clips saved before the library existed are not
@@ -84,8 +94,9 @@ without conversion.
   are complete, so the library never lists a half-written clip.
 - **Library player** is AVKit's `AVPlayerView`. AVKit is linked explicitly in `Package.swift`, because
   autolinking from the static library missed it in the Xcode app.
-- **Shortcut.** A Carbon hot key: global, no Accessibility permission. It needs Control, Option or
-  Command (function keys may stand alone).
+- **Shortcuts.** Carbon hot keys (save clip, screenshot): global, no Accessibility permission, one
+  event handler dispatching by hot key id. Each needs Control, Option or Command (function keys may
+  stand alone).
 - **Confirmation** is a small panel at the top of the screen, outside the viewer window, so the stream
   never shows it; it also shows over full screen.
 - **Window.** Closing the viewer quits Lume (the buffer and the sound stop with it). Not sandboxed (clips
@@ -131,6 +142,8 @@ waiting for the card in pt-BR ([waiting-pt-br](screenshots/waiting-pt-br.png)), 
 [replay buffer](screenshots/settings-replay.png), [shortcut](screenshots/settings-shortcut.png),
 [automatic cleanup](screenshots/settings-cleanup.png). Library: [one clip](screenshots/library-clip.png),
 [several clips](screenshots/library-several.png), [Move to Trash](screenshots/library-trash.png),
-[Clips button](screenshots/viewer-clips-button.png).
+[Clips button](screenshots/viewer-clips-button.png), [a screenshot](screenshots/library-screenshot.png),
+[Screenshots filter](screenshots/library-screenshot-filter.png). Control bar with the Screenshot button
+([viewer](screenshots/viewer-screenshot-button.png)).
 Icon: [review sheet](screenshots/icon-sheet.png), [Finder](screenshots/icon-finder.png),
 [as macOS draws it, light and dark](screenshots/icon-light-dark.png), [menu bar](screenshots/icon-menubar.png).
