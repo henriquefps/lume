@@ -1,0 +1,18 @@
+# Phosphor icons used by Lume (regular weight). One kebab-case name per line, see phosphoricons.com.
+# Regenerate after editing:
+#   python3 scripts/icons/generate_icons.py --names scripts/icons/icons.txt \
+#     --out Sources/LumeCore/Theme/PhosphorIcons.swift
+video-camera
+speaker-high
+speaker-slash
+clock-counter-clockwise
+download-simple
+keyboard
+gear-six
+corners-out
+corners-in
+frame-corners
+plug
+warning
+folder-open
+record
