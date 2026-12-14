@@ -13,6 +13,9 @@ enum Prefs {
             "hotkeyCode": kVK_ANSI_S,
             "hotkeyModifiers": controlKey | optionKey | cmdKey,
             "hotkeyLabel": "⌃⌥⌘S",
+            "screenshotKeyCode": kVK_ANSI_P,
+            "screenshotKeyModifiers": controlKey | optionKey | cmdKey,
+            "screenshotKeyLabel": "⌃⌥⌘P",
             "cleanupDays": 30,
             "cleanupGB": 50,
         ])
@@ -32,14 +35,21 @@ enum Prefs {
     static var replayMinutes: Int { get { d.integer(forKey: "replayMinutes") } set { d.set(newValue, forKey: "replayMinutes") } }
     /// Length the shortcut saves. 0 = the whole buffer.
     static var clipSeconds: Int { get { d.integer(forKey: "clipSeconds") } set { d.set(newValue, forKey: "clipSeconds") } }
-    static var hotkeyCode: Int { get { d.integer(forKey: "hotkeyCode") } set { d.set(newValue, forKey: "hotkeyCode") } }
-    static var hotkeyModifiers: Int { get { d.integer(forKey: "hotkeyModifiers") } set { d.set(newValue, forKey: "hotkeyModifiers") } }
     /// Automatic cleanup of the clips folder, off by default.
     static var cleanupAgeOn: Bool { get { d.bool(forKey: "cleanupAgeOn") } set { d.set(newValue, forKey: "cleanupAgeOn") } }
     static var cleanupDays: Int { get { d.integer(forKey: "cleanupDays") } set { d.set(newValue, forKey: "cleanupDays") } }
     static var cleanupSizeOn: Bool { get { d.bool(forKey: "cleanupSizeOn") } set { d.set(newValue, forKey: "cleanupSizeOn") } }
     static var cleanupGB: Int { get { d.integer(forKey: "cleanupGB") } set { d.set(newValue, forKey: "cleanupGB") } }
-    static var hotkeyLabel: String { get { d.string(forKey: "hotkeyLabel") ?? "" } set { d.set(newValue, forKey: "hotkeyLabel") } }
+    /// A global shortcut's key code, Carbon modifiers and label, stored under `<prefix>Code`, `<prefix>Modifiers`, `<prefix>Label`.
+    static func shortcut(_ prefix: String) -> (code: Int, modifiers: Int, label: String) {
+        (d.integer(forKey: prefix + "Code"), d.integer(forKey: prefix + "Modifiers"), d.string(forKey: prefix + "Label") ?? "")
+    }
+
+    static func setShortcut(_ prefix: String, code: Int, modifiers: Int, label: String) {
+        d.set(code, forKey: prefix + "Code")
+        d.set(modifiers, forKey: prefix + "Modifiers")
+        d.set(label, forKey: prefix + "Label")
+    }
 }
 
 /// One resolution and frame rate a device offers, e.g. 1920x1080 at 120 fps.

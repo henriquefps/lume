@@ -21,3 +21,4 @@ trash
 push-pin
 push-pin-slash
 broom
+camera

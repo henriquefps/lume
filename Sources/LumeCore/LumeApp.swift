@@ -64,6 +64,8 @@ private let menuBarIcon: NSImage = {
 private struct ClipMenu: View {
     @ObservedObject private var replay = Replay.shared
     @ObservedObject private var hotkey = Hotkey.shared
+    @ObservedObject private var shotKey = Hotkey.screenshot
+    @ObservedObject private var capture = Capture.shared
 
     var body: some View {
         Toggle(L("Replay buffer"), isOn: $replay.on)
@@ -76,8 +78,10 @@ private struct ClipMenu: View {
         }
         .environmentObject(replay)
         .disabled(!replay.on || replay.saving)
+        Button(String(format: L("Take screenshot (%@)"), shotKey.label)) { Screenshot.take() }
+            .disabled(capture.current == nil)
         Divider()
-        Button(L("Clips…")) { LibraryWindow.shared.show() }
+        Button(L("Library…")) { LibraryWindow.shared.show() }
             .keyboardShortcut("l", modifiers: [.command, .shift])
     }
 }
@@ -104,6 +108,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             capture.start()
             Hotkey.shared.action = { Replay.shared.save(seconds: Replay.shared.clipSeconds) }
             Hotkey.shared.register()
+            Hotkey.screenshot.action = { Screenshot.take() }
+            Hotkey.screenshot.register()
             ClipLibrary.shared.cleanup()
         }
     }

@@ -228,11 +228,18 @@ private struct ControlBar: View {
             .disabled(!replay.on || replay.saving)
             .help(L("Saves the last minutes to Movies, Lume"))
 
-            Button { LibraryWindow.shared.show() } label: {
-                Label { Text(L("Clips")) } icon: { PhosphorIcon.filmStrip.image(16) }
+            Button { Screenshot.take() } label: {
+                Label { Text(L("Screenshot")) } icon: { PhosphorIcon.camera.image(16) }
             }
             .buttonStyle(SecondaryButtonStyle(compact: true))
-            .help(L("Opens the clips library"))
+            .disabled(capture.current == nil)
+            .help(L("Saves the picture to Pictures, Lume and copies it"))
+
+            Button { LibraryWindow.shared.show() } label: {
+                Label { Text(L("Library")) } icon: { PhosphorIcon.filmStrip.image(16) }
+            }
+            .buttonStyle(SecondaryButtonStyle(compact: true))
+            .help(L("Opens the library of clips and screenshots"))
 
             Hairline(axis: .vertical).frame(height: 20)
 

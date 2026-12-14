@@ -12,7 +12,7 @@ struct SettingsView: View {
             case .video: return L("Picture")
             case .sound: return L("Sound")
             case .replay: return L("Replay buffer")
-            case .shortcut: return L("Shortcut")
+            case .shortcut: return L("Shortcuts")
             case .cleanup: return L("Automatic cleanup")
             }
         }
@@ -220,25 +220,39 @@ private struct ReplaySettings: View {
 private struct ShortcutSettings: View {
     @EnvironmentObject private var hotkey: Hotkey
     @EnvironmentObject private var replay: Replay
+    @ObservedObject private var screenshot = Hotkey.screenshot
+
+    var body: some View {
+        SettingsScreen(title: L("Shortcuts"), summary: L("Keyboard shortcuts that work from any app, even while Lume is in the background.")) {
+            Section {
+                ShortcutRow(title: L("Save clip"), hotkey: hotkey,
+                            help: String(format: L("Saves %@. Click, then press the new keys with at least one of Control, Option or Command. Escape cancels."),
+                                         clipLabel(replay.clipSeconds).lowercased()))
+                ShortcutRow(title: L("Screenshot"), hotkey: screenshot,
+                            help: L("Saves the current picture at the source's full resolution to Pictures, Lume, and copies it."))
+            } footer: {
+                if hotkey.failed || screenshot.failed {
+                    Text(L("Another app already uses this shortcut. Choose a different one."))
+                        .font(Theme.Fonts.caption).foregroundStyle(Theme.destructive)
+                }
+            }
+        }
+    }
+}
+
+private struct ShortcutRow: View {
+    let title: String
+    @ObservedObject var hotkey: Hotkey
+    let help: String
     @State private var recording = false
     @State private var monitor: Any?
 
     var body: some View {
-        SettingsScreen(title: L("Shortcut"), summary: L("A keyboard shortcut that saves a clip from any app, even while Lume is in the background.")) {
-            Section {
-                Explained(text: String(format: L("Saves %@. Click, then press the new keys with at least one of Control, Option or Command. Escape cancels."),
-                                       clipLabel(replay.clipSeconds).lowercased())) {
-                    LabeledContent(L("Save clip")) {
-                        Button(recording ? L("Press the keys…") : hotkey.label) { recording ? stop() : record() }
-                            .buttonStyle(SecondaryButtonStyle(compact: true))
-                            .font(Theme.Fonts.body.monospaced())
-                    }
-                }
-            } footer: {
-                if hotkey.failed {
-                    Text(L("Another app already uses this shortcut. Choose a different one."))
-                        .font(Theme.Fonts.caption).foregroundStyle(Theme.destructive)
-                }
+        Explained(text: help) {
+            LabeledContent(title) {
+                Button(recording ? L("Press the keys…") : hotkey.label) { recording ? stop() : record() }
+                    .buttonStyle(SecondaryButtonStyle(compact: true))
+                    .font(Theme.Fonts.body.monospaced())
             }
         }
         .onDisappear(perform: stop)
@@ -266,7 +280,7 @@ private struct CleanupSettings: View {
     @EnvironmentObject private var library: ClipLibrary
 
     var body: some View {
-        SettingsScreen(title: L("Automatic cleanup"), summary: L("Frees disk by deleting old clips from Movies, Lume. Off by default.")) {
+        SettingsScreen(title: L("Automatic cleanup"), summary: L("Frees disk by deleting old clips from Movies, Lume. Off by default. Screenshots are never deleted.")) {
             Section {
                 Explained(text: L("Deletes clips Lume saved that are older than this.")) {
                     Toggle(L("Delete old clips"), isOn: $library.cleanupAgeOn)
@@ -279,7 +293,7 @@ private struct CleanupSettings: View {
                         .disabled(!library.cleanupSizeOn)
                 }
             } footer: {
-                Text(L("Runs when Lume starts and after each saved clip. Deleted clips do not go to the Trash: they are gone. Clips with Keep on and files not marked as Lume clips are never touched."))
+                Text(L("Runs when Lume starts and after each saved clip. Deleted clips do not go to the Trash: they are gone. Clips with Keep on, screenshots and files not marked as Lume clips are never touched."))
                     .font(Theme.Fonts.caption).foregroundStyle(Theme.mutedForeground)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -298,8 +312,9 @@ private struct CleanupSettings: View {
     }
 
     private var status: String {
-        let now = String(format: L("Now: %d clips, %@."), library.clips.count,
-                         ByteCountFormatter.string(fromByteCount: library.totalBytes, countStyle: .file))
+        let clips = library.clips.filter { !$0.isImage }
+        let now = String(format: L("Now: %d clips, %@."), clips.count,
+                         ByteCountFormatter.string(fromByteCount: clips.reduce(0) { $0 + $1.bytes }, countStyle: .file))
         guard let last = library.lastCleanup else { return now }
         return now + " " + String(format: L("Last cleanup at %@ deleted %d clips (%@)."),
                                   last.date.formatted(date: .omitted, time: .shortened), last.removed,
