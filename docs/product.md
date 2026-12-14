@@ -98,3 +98,10 @@ Glass-to-glass delay was not measured (it needs a camera filming both screens).
 - With a tiling window manager (AeroSpace on the owner's Mac) the window is tiled, which undoes Actual
   size. Float it with a rule in `~/.aerospace.toml`:
   `[[on-window-detected]] if.app-id = 'dev.hfps.lume' run = 'layout floating'`.
+
+## Screenshots
+
+Viewer with the controls showing ([dark](screenshots/viewer-dark.png), [light](screenshots/viewer-light.png)),
+waiting for the card in pt-BR ([waiting-pt-br](screenshots/waiting-pt-br.png)), settings:
+[picture](screenshots/settings-picture.png), [sound](screenshots/settings-sound.png),
+[replay buffer](screenshots/settings-replay.png), [shortcut](screenshots/settings-shortcut.png).
