@@ -34,4 +34,6 @@ All code is in `Sources/LumeCore` (`Sources/Lume/main.swift` only calls `LumeApp
   `Resources/Localization/pt-BR.lproj/Localizable.strings`.
 - Never mutate a capture sample buffer (the capture graph shares it); copy before handing it to code
   that may attach data.
-- The app icon is a placeholder until the owner confirms one.
+- Icons are generated: edit `scripts/glyph.designer.json` (export `glyph.svg` from it),
+  `glyph-small.svg` or `glyph-menubar.svg`, run `scripts/build-icons.sh` and open the review sheet it
+  prints. Never edit `Packaging/AppIcon.icon`, the appiconset, `docs/img` or the menu bar PNGs by hand.

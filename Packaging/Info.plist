@@ -11,6 +11,10 @@
 	</array>
 	<key>CFBundleDisplayName</key>
 	<string>Lume</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
 	<key>CFBundleExecutable</key>
 	<string>Lume</string>
 	<key>CFBundleIdentifier</key>
