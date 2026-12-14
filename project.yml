@@ -1,0 +1,36 @@
+name: Lume
+options:
+  deploymentTarget:
+    macOS: "14.0"
+
+packages:
+  LumePackage:
+    path: .
+
+targets:
+  # "LumeApp", not "Lume": the package already has an executable product named Lume, and the
+  # scheme names must not collide. PRODUCT_NAME keeps the bundle "Lume.app".
+  LumeApp:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/Lume/main.swift
+    dependencies:
+      - package: LumePackage
+        product: LumeCore
+    settings:
+      base:
+        PRODUCT_NAME: Lume
+        PRODUCT_BUNDLE_IDENTIFIER: dev.hfps.lume
+        INFOPLIST_FILE: Packaging/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: Packaging/Lume.entitlements
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        ENABLE_HARDENED_RUNTIME: YES
+        # A stable signature keeps the camera and microphone permission across rebuilds.
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "Developer ID Application"
+        DEVELOPMENT_TEAM: Q38GR3BZZ2
+        SWIFT_VERSION: "5.10"
+        MACOSX_DEPLOYMENT_TARGET: "14.0"
