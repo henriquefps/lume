@@ -1,6 +1,6 @@
 # Lume
 
-Lume is a personal macOS app for playing a console on the Mac screen. An Xbox goes into an HDMI capture
+Lume is a macOS app for playing a console on the Mac screen. An Xbox goes into an HDMI capture
 card connected to the Mac; Lume shows the card's picture and plays its sound with as little delay as it
 can, in a window or in full screen. Its window is what the Openlive helper shares to stream the game
 (ScreenCaptureKit window capture plus that app's sound), so nothing in Openlive changes for it.
@@ -17,7 +17,7 @@ can, in a window or in full screen. Its window is what the Openlive helper share
    bar, aspect ratio locked to the source), View › Actual size (Command-1) for one source pixel per
    screen pixel (1920 x 1080 pixels, divided by the screen's backing scale in points), and native full
    screen (double-click the picture or the control bar button).
-3. **Sound.** The card's audio input plays on the output the owner picks (default: system output) with
+3. **Sound.** The card's audio input plays on the output you pick (default: system output) with
    its own volume and mute.
 4. **Replay buffer.** A toggle and a window of 1 to 30 minutes (default 5). While on, Lume encodes the
    picture and sound continuously (hardware HEVC, AAC) into ~2 s segments on disk and drops the oldest
@@ -100,8 +100,8 @@ without conversion.
 - **Confirmation** is a small panel at the top of the screen, outside the viewer window, so the stream
   never shows it; it also shows over full screen.
 - **Window.** Closing the viewer quits Lume (the buffer and the sound stop with it). Not sandboxed (clips
-  go to `~/Movies/Lume`); hardened runtime with the camera and audio-input entitlements. Signed with the
-  owner's Developer ID so the camera and microphone permission survives rebuilds.
+  go to `~/Movies/Lume`); hardened runtime with the camera and audio-input entitlements. Signed with a
+  Developer ID so the camera and microphone permission survives rebuilds.
 - **App icon:** concept A, viewfinder corners around a gamepad, a white glyph on the hfps blue tile
   `#2063b0`. Sources in `scripts/`: `glyph.designer.json` (the Designer project) and `glyph.svg`
   exported from it, `glyph-small.svg` (thicker corners, a pad with only the cross and one button, for
@@ -110,7 +110,7 @@ without conversion.
   (macOS 14/15), the menu bar template in `Sources/LumeCore/Resources/MenuBar` and `docs/img`. Keylines:
   glyph 0.60 T, ink 11.6 %, corner strokes 0.055 T.
 
-## Measured (Mac mini, 3440 x 1440 at 175 Hz, macOS 26, Xbox in a game, 2026-12-14)
+## Measured (a Mac mini, 3440 x 1440 at 175 Hz, macOS 26, Xbox in a game, 2026-12-14)
 
 | What | Result |
 | --- | --- |
@@ -130,7 +130,7 @@ Glass-to-glass delay was not measured (it needs a camera filming both screens).
   feels early or late, an offset setting is the next step.
 - In windowed mode macOS rounds the window's corners, so a shared window loses a few pixels at each
   corner; full screen has none.
-- With a tiling window manager (AeroSpace on the owner's Mac) the window is tiled, which undoes Actual
+- With a tiling window manager (such as AeroSpace) the window is tiled, which undoes Actual
   size. Float it with a rule in `~/.aerospace.toml`:
   `[[on-window-detected]] if.app-id = 'dev.hfps.lume' run = 'layout floating'`.
 

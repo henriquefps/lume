@@ -7,9 +7,9 @@ and keeps a replay buffer on disk. Product, decisions and measured numbers: `doc
 
 - `swift build` / `swift test` for day-to-day work. `.build/debug/Lume` runs it (from a terminal it
   uses the terminal's camera permission).
-- `scripts/run.sh` builds the real `Lume.app` with XcodeGen + xcodebuild (signed with the owner's
-  Developer ID, hardened runtime) and opens it. The first launch asks for Camera and Microphone: the
-  owner has to click Allow.
+- `scripts/run.sh` builds the real `Lume.app` with XcodeGen + xcodebuild (signed with the
+  author's Developer ID, hardened runtime) and opens it. The first launch asks for Camera and Microphone: the
+  user has to click Allow.
 - `LUME_STATS_LOG=1` prints frames per second, drops and capture-to-screen delay every second.
 - `swift scripts/sck-check.swift [seconds]` (Lume running) checks the window is shareable the way the
   Openlive helper shares it and measures window frames and Lume's sound in a ScreenCaptureKit capture.
