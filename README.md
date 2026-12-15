@@ -4,7 +4,7 @@
 
 Play your console on your Mac through a UVC capture card: low delay, its sound, and a replay buffer that saves clips of what just happened.
 
-![Lume showing a capture card with its control bar](docs/screenshots/viewer-screenshot-button.png)
+![Lume showing a capture card with its control bar](docs/screenshots/viewer-xbox-home.png)
 
 ## Features
 
