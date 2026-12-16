@@ -24,6 +24,10 @@ Play your console on your Mac through a UVC capture card: low delay, its sound, 
 - macOS 14 or later.
 - A UVC capture card, no driver needed. Tested with the ezcap GameLink Neo Pro: 1080p120, 1440p60 and 4K30.
 
+## Download
+
+Get `Lume-<version>.zip` from the [latest release](https://github.com/henriquefps/lume/releases/latest), unzip it and move `Lume.app` to Applications. It is signed with a Developer ID and notarized by Apple. On first launch, allow Camera and Microphone.
+
 ## Build from source
 
 You need Xcode 16 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
@@ -37,8 +41,6 @@ This generates the Xcode project, builds `Lume.app` and opens it. `project.yml` 
 `swift build` and `swift test` work for day-to-day development.
 
 `NOTARY_PROFILE=<keychain profile> scripts/release.sh` builds Release, notarizes, staples and writes `build/Lume-<version>.zip` (create the profile with `xcrun notarytool store-credentials`).
-
-A notarized download will be available on the Releases page.
 
 ## Shortcuts and files
 
