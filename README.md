@@ -36,6 +36,8 @@ This generates the Xcode project, builds `Lume.app` and opens it. `project.yml` 
 
 `swift build` and `swift test` work for day-to-day development.
 
+`NOTARY_PROFILE=<keychain profile> scripts/release.sh` builds Release, notarizes, staples and writes `build/Lume-<version>.zip` (create the profile with `xcrun notarytool store-credentials`).
+
 A notarized download will be available on the Releases page.
 
 ## Shortcuts and files
